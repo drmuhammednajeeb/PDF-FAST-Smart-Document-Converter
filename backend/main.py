@@ -53,7 +53,16 @@ def create_catalog_pdf(paths,items,destination):
   # A restrained, consistent frame makes portrait and landscape photos visually balanced.
   pdf.setStrokeColorRGB(.86,.88,.91);pdf.setLineWidth(.8);pdf.roundRect(box_x,box_y,box_w,box_h,8,fill=0,stroke=1)
   with Image.open(path) as raw:
-   img=ImageOps.exif_transpose(raw).convert("RGB")
+   # Normalize orientation first, then composite transparency onto white before RGB conversion.
+   # This prevents transparent PNG/palette pixels from becoming black or showing hidden RGB data.
+   raw.seek(0)
+   oriented=ImageOps.exif_transpose(raw)
+   if "A" in oriented.getbands() or "transparency" in oriented.info:
+    rgba=oriented.convert("RGBA")
+    white=Image.new("RGBA",rgba.size,(255,255,255,255))
+    img=Image.alpha_composite(white,rgba).convert("RGB")
+   else:
+    img=oriented.convert("RGB")
    # Cap embedded raster dimensions at 1920 px on the long edge; never upscale.
    img.thumbnail((1920,1920),Image.Resampling.LANCZOS)
    iw,ih=img.size
