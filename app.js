@@ -123,17 +123,21 @@
         try { const data = await response.json(); message = data.detail || message; } catch (_) {}
         throw new Error(message);
       }
-      const blob = await response.blob();
-      if (blob.type !== "application/pdf") throw new Error("استجابة التحويل ليست ملف PDF صالحاً.");
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength < 8) throw new Error("الملف المستلم فارغ أو غير مكتمل. لم يبدأ التنزيل.");
+      const signature = new TextDecoder().decode(new Uint8Array(buffer, 0, 5));
+      if (signature !== "%PDF-") throw new Error("الخادم لم يُرجع ملف PDF صالحاً. لم يبدأ التنزيل.");
+      const blob = new Blob([buffer], {type:"application/pdf"});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = baseName + ".pdf";
+      link.download = (baseName || "PDF-FAST-document") + ".pdf";
+      link.style.display = "none";
       document.body.appendChild(link);
       link.click();
       link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      setStatus("اكتمل التحويل وتم تنزيل ملف PDF.");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setStatus("تم إنشاء ملف PDF والتحقق من صيغته. بدأ تنزيله على جهازك.");
     } catch (err) {
       setStatus((err.message || "تعذر الاتصال بمحرك التحويل.") + " إذا كانت الخدمة تستيقظ من وضع الخمول، انتظر قليلاً ثم أعد المحاولة.");
     } finally {
