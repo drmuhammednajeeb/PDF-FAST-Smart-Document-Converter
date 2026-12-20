@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="PDF FAST — حوّل مستنداتك وصورك إلى PDF بسرعة وبخصوصية من متصفحك.">
+  <title>PDF FAST — محوّل المستندات الذكي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PDF FAST الصفحة الرئيسية"><span class="brand-mark">PDF</span><span>FAST</span></a>
+    <nav><a href="#converter">المحوّل</a><a href="#how">طريقة العمل</a><a href="#privacy">الخصوصية</a></nav>
+    <span class="status"><i></i> معالجة داخل المتصفح</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span>✦</span> تحويل سريع • خصوصية أولاً</div>
+      <h1>ملفاتك إلى PDF.<br><em>بأقل خطوات.</em></h1>
+      <p>ارفع المستند أو الصورة، راجع النتيجة، ثم نزّل ملف PDF جاهزاً للمشاركة.</p>
+      <div class="hero-points"><span>✓ بدون تسجيل</span><span>✓ لا نرفع ملفاتك إلى خادم</span><span>✓ يعمل على الكمبيوتر والجوال</span></div>
+    </section>
+
+    <section class="workspace" id="converter">
+      <div class="section-heading"><div><span class="eyebrow">PDF CONVERTER</span><h2>ابدأ التحويل</h2></div><span class="step">01 / 03</span></div>
+      <label class="dropzone" id="dropzone" for="fileInput">
+        <input id="fileInput" type="file" accept=".docx,.xlsx,.xls,.csv,.txt,.md,.html,.htm,.png,.jpg,.jpeg,.webp,.svg">
+        <span class="upload-icon">↑</span>
+        <strong>اسحب ملفك إلى هنا</strong>
+        <span class="muted">أو اضغط لاختيار ملف من جهازك</span>
+        <span class="formats">DOCX · XLSX · CSV · TXT · MD · HTML · PNG · JPG · WEBP · SVG</span>
+      </label>
+
+      <div class="file-panel" id="filePanel" hidden>
+        <div class="file-symbol" id="fileSymbol">DOC</div>
+        <div class="file-meta"><strong id="fileName">اسم الملف</strong><span id="fileDetails">جاهز للتحويل</span></div>
+        <button class="icon-button" id="removeFile" type="button" aria-label="إزالة الملف">×</button>
+      </div>
+
+      <div class="settings">
+        <label>حجم الصفحة
+          <select id="pageSize"><option value="a4">A4</option><option value="letter">Letter</option></select>
+        </label>
+        <label>اتجاه الصفحة
+          <select id="orientation"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select>
+        </label>
+        <label>اسم ملف PDF
+          <input id="outputName" type="text" value="PDF-FAST-document" maxlength="80">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="convertBtn" type="button" disabled><span>تحويل وتنزيل PDF</span><b>↙</b></button>
+        <span class="hint" id="statusText" role="status" aria-live="polite">اختر ملفاً للبدء.</span>
+      </div>
+      <div class="progress" id="progress" hidden><span></span></div>
+      <div class="preview-wrap" id="previewWrap" hidden><div class="preview-head"><strong>معاينة المستند</strong><span>قد يختلف التنسيق حسب نوع الملف</span></div><div id="preview" class="preview"></div></div>
+    </section>
+
+    <section class="how" id="how"><span class="eyebrow">HOW IT WORKS</span><h2>ثلاث خطوات فقط</h2><div class="how-grid"><article><b>01</b><h3>اختر الملف</h3><p>اسحب ملفك أو حدده من جهازك.</p></article><article><b>02</b><h3>راجع المعاينة</h3><p>تأكد من المحتوى قبل إنشاء PDF.</p></article><article><b>03</b><h3>نزّل النتيجة</h3><p>احفظ ملف PDF مباشرة على جهازك.</p></article></div></section>
+
+    <section class="privacy" id="privacy"><span class="lock">⌑</span><div><h2>خصوصيتك أولاً</h2><p>تتم معالجة الملفات محلياً داخل متصفحك. لا يرسل هذا الموقع ملفاتك إلى خادم. تعتمد بعض مكتبات التحويل على التحميل من شبكة CDN، لذلك يلزم اتصال بالإنترنت عند فتح الموقع.</p></div></section>
+  </main>
+  <footer><a class="brand" href="#"><span class="brand-mark">PDF</span><span>FAST</span></a><span>أداة بسيطة لإنجاز أسرع.</span><span>© <span id="year"></span> PDF FAST</span></footer>
+</body>
+</html>
