@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from PIL import Image, ImageOps
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -84,7 +85,7 @@ async def convert(file: UploadFile = File(...)):
                     raise HTTPException(422, f"تعذر تحويل المستند: {exc}") from exc
         else:
             raise HTTPException(415, "صيغة غير مدعومة.")
-        return FileResponse(output,media_type="application/pdf",filename=f"{Path(name).stem or 'document'}.pdf")
-    finally:
-        # TODO: response background cleanup; temporary files are currently removed by OS/container lifecycle.
-        pass
+        return FileResponse(output,media_type="application/pdf",filename=Path(name).stem + ".pdf",background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
+    except Exception:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
