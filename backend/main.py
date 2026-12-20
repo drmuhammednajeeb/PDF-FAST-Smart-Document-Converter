@@ -10,7 +10,7 @@ from PIL import Image, ImageOps
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(50 * 1024 * 1024)))
 CONVERSION_TIMEOUT = int(os.getenv("CONVERSION_TIMEOUT", "90"))
-ALLOWED = {".pdf",".doc",".docx",".odt",".rtf",".txt",".md",".html",".htm",".xls",".xlsx",".ods",".csv",".ppt",".pptx",".odp",".png",".jpg",".jpeg",".webp",".tif",".tiff",".bmp"}
+ALLOWED = {".pdf",".doc",".docx",".docm",".odt",".rtf",".txt",".md",".html",".htm",".xls",".xlsx",".xlsm",".ods",".csv",".ppt",".pptx",".pptm",".odp",".svg",".odg",".fodt",".fods",".fodp",".png",".jpg",".jpeg",".webp",".tif",".tiff",".bmp"}
 OFFICE = ALLOWED - {".pdf",".png",".jpg",".jpeg",".webp",".tif",".tiff",".bmp"}
 IMAGES = {".png",".jpg",".jpeg",".webp",".tif",".tiff",".bmp"}
 slots = asyncio.Semaphore(2)
