@@ -1,0 +1,28 @@
+(() => {
+ const $=id=>document.getElementById(id), input=$("bulkInput"),zone=$("bulkDropzone"),list=$("bulkList"),convert=$("bulkConvert"),status=$("bulkStatus"),progress=$("bulkProgress");
+ const API="https://pdf-fast-converter-api.onrender.com",MAX_FILES=100,MAX_BYTES=50*1024*1024;let images=[];
+ const bytes=n=>n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB";
+ const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function discount(x){const a=Number(x.original),b=Number(x.discounted);return x.original!==""&&x.discounted!==""&&a>0&&b>=0&&b<=a?((a-b)/a*100).toFixed(1)+"% خصم":"أدخل السعرين";}
+ function validate(){const total=images.reduce((s,x)=>s+x.file.size,0);let ok=images.length>0&&images.length<=MAX_FILES&&total<=MAX_BYTES;
+ images.forEach(x=>{const a=Number(x.original),b=Number(x.discounted);if(x.original===""||x.discounted===""||!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||b>a)ok=false;});
+ convert.disabled=!ok;if(images.length>MAX_FILES)status.textContent="الحد الأقصى 100 صورة.";else if(total>MAX_BYTES)status.textContent="إجمالي حجم الصور يتجاوز 50 MB.";else if(images.length&&!ok)status.textContent="أدخل السعرين لكل صورة، وتأكد أن سعر العرض لا يتجاوز السعر الأصلي.";else status.textContent=images.length?"كل شيء جاهز. راجع ترتيب الصور ثم أنشئ PDF.":"أضف الصور للبدء. أدخل السعر الأصلي وسعر العرض لكل صورة.";
+ }
+ function render(){list.innerHTML="";$("bulkToolbar").hidden=!images.length;$("bulkCount").textContent=images.length+" صورة · "+bytes(images.reduce((s,x)=>s+x.file.size,0));
+ images.forEach((item,i)=>{const card=document.createElement("article");card.className="bulk-item";
+ card.innerHTML='<img class="bulk-thumb" src="'+item.url+'" alt="معاينة '+(i+1)+'"><div class="bulk-name">'+(i+1)+'. '+safe(item.file.name)+'<div class="bulk-discount" data-discount>'+discount(item)+'</div></div><label class="bulk-field">السعر الأصلي (ر.س)<input type="number" min="0" step="0.01" inputmode="decimal" data-price="original" value="'+safe(item.original)+'" placeholder="مثال: 120"></label><label class="bulk-field">السعر بعد الخصم (ر.س)<input type="number" min="0" step="0.01" inputmode="decimal" data-price="discounted" value="'+safe(item.discounted)+'" placeholder="مثال: 99"></label><div class="bulk-controls"><button type="button" data-move="up" aria-label="تقديم" '+(i===0?"disabled":"")+' >↑</button><button type="button" data-move="down" aria-label="تأخير" '+(i===images.length-1?"disabled":"")+' >↓</button><button type="button" data-remove aria-label="حذف الصورة">×</button></div>';
+ card.querySelectorAll("input").forEach(el=>el.addEventListener("input",()=>{item[el.dataset.price]=el.value;card.querySelector("[data-discount]").textContent=discount(item);validate();}));
+ card.querySelectorAll("[data-move]").forEach(btn=>btn.addEventListener("click",()=>{const j=btn.dataset.move==="up"?i-1:i+1;[images[i],images[j]]=[images[j],images[i]];render();}));
+ card.querySelector("[data-remove]").addEventListener("click",()=>{URL.revokeObjectURL(item.url);images.splice(i,1);render();});list.appendChild(card);});validate();}
+ function addFiles(fileList){const incoming=[...fileList];if(!incoming.length)return;const allowed=["jpg","jpeg","png","webp","bmp","tif","tiff"],valid=incoming.filter(f=>allowed.includes((f.name.split(".").pop()||"").toLowerCase()));
+ if(valid.length!==incoming.length)status.textContent="تم تجاهل الملفات التي ليست صوراً مدعومة.";if(images.length+valid.length>MAX_FILES){status.textContent="يمكن إضافة حتى 100 صورة فقط.";return;}
+ valid.forEach(file=>images.push({file,url:URL.createObjectURL(file),original:"",discounted:""}));render();}
+ input.addEventListener("change",e=>{addFiles(e.target.files);input.value="";});["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add("drag");}));["dragleave","drop"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove("drag");}));zone.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+ $("bulkClear").addEventListener("click",()=>{images.forEach(x=>URL.revokeObjectURL(x.url));images=[];render();});
+ convert.addEventListener("click",async()=>{if(convert.disabled)return;const form=new FormData();images.forEach(x=>form.append("files",x.file,x.file.name));form.append("pricing",JSON.stringify(images.map(x=>({original:Number(x.original),discounted:Number(x.discounted)}))));
+ const name=($("bulkOutputName").value.trim()||"PDF-FAST-Products").replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g,"-");convert.disabled=true;progress.hidden=false;status.textContent="جارٍ رفع الصور وتجهيز صفحات PDF...";
+ try{const response=await fetch(API+"/api/convert-images",{method:"POST",body:form});if(!response.ok){let msg="تعذر إنشاء PDF.";try{const d=await response.json();msg=d.detail||msg;}catch(_){}throw new Error(msg);}
+ const blob=await response.blob();if(blob.type!=="application/pdf")throw new Error("استجابة المحرك ليست ملف PDF صالحاً.");const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent="اكتمل إنشاء PDF وتنزيله بنجاح.";
+ }catch(err){status.textContent=(err.message||"تعذر الاتصال بمحرك التحويل.")+" إذا كانت الخدمة في وضع الخمول، انتظر قليلاً ثم أعد المحاولة.";}finally{progress.hidden=true;validate();}});
+ render();
+})();
