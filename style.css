@@ -5,3 +5,11 @@
 /* Discount selector in bulk product cards */
 .bulk-field select{height:39px;min-width:0;width:100%;background:#101b2d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:0 9px;font:inherit;font-size:12px;}
 .bulk-field select:focus{outline:none;border-color:var(--mint);}
+
+.bulk-export-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.export-button{min-height:43px;padding:10px 16px;border:1px solid #75f0c255;border-radius:10px;background:#14263a;color:var(--text);font:700 12px inherit;cursor:pointer;transition:.2s}
+.export-button span{color:var(--mint);font:11px Arial;margin-inline-start:5px}
+.export-button:hover:not(:disabled){background:#1b3850;border-color:var(--mint)}
+.export-button:disabled{opacity:.4;cursor:not-allowed}
+.bulk-footer .primary{min-width:145px}
+@media(max-width:760px){.bulk-export-actions{display:grid;grid-template-columns:1fr;width:100%}.bulk-export-actions>*{width:100%;justify-content:center}.bulk-footer .primary{min-width:0}}
