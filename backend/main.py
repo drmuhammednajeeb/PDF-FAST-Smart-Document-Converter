@@ -44,9 +44,10 @@ def create_catalog_pdf(paths,items,destination):
  if "DejaVu" not in pdfmetrics.getRegisteredFontNames(): pdfmetrics.registerFont(TTFont("DejaVu",font_path))
  pw,ph=A4; margin=34; pdf=canvas.Canvas(str(destination),pagesize=A4,pageCompression=1)
  for index,(path,item) in enumerate(zip(paths,items),1):
-  pdf.setFont("DejaVu",10);pdf.drawRightString(pw-margin,ph-32,arabic(f"صورة المنتج {index} من {len(items)}"))
+  pdf.setFont("DejaVu",9);pdf.drawRightString(pw-margin,ph-30,arabic(f"صورة المنتج {index} من {len(items)}"))
+  pdf.setFont("DejaVu",13);pdf.drawRightString(pw-margin,ph-57,arabic(item["productName"].strip()))
   with Image.open(path) as raw:
-   img=ImageOps.exif_transpose(raw).convert("RGB");iw,ih=img.size;mw,mh=pw-2*margin,ph-190
+   img=ImageOps.exif_transpose(raw).convert("RGB");iw,ih=img.size;mw,mh=pw-2*margin,ph-220
    scale=min(mw/iw,mh/ih);dw,dh=iw*scale,ih*scale;x,y=(pw-dw)/2,145+(mh-dh)/2
    pdf.drawImage(ImageReader(img),x,y,width=dw,height=dh,preserveAspectRatio=True,mask="auto")
   original=float(item["original"]);discounted=float(item["discounted"]);amount=max(0,original-discounted);percent=(amount/original*100) if original else 0
@@ -69,6 +70,7 @@ async def convert_images(files:list[UploadFile]=File(...),pricing:str=Form(...))
  except Exception as exc: raise HTTPException(400,"بيانات الأسعار غير صالحة.") from exc
  if not isinstance(items,list) or len(items)!=len(files): raise HTTPException(400,"عدد بيانات الأسعار لا يطابق عدد الصور.")
  for item in items:
+  if not isinstance(item,dict) or not isinstance(item.get("productName"),str) or not item["productName"].strip() or len(item["productName"].strip())>120: raise HTTPException(400,"أدخل اسم المنتج بحد أقصى 120 حرفاً.")
   try: original,discounted=float(item["original"]),float(item["discounted"])
   except (KeyError,TypeError,ValueError): raise HTTPException(400,"أدخل السعر الأصلي وسعر العرض لكل صورة.")
   if not math.isfinite(original) or not math.isfinite(discounted) or original<0 or discounted<0 or discounted>original: raise HTTPException(400,"سعر العرض يجب ألا يتجاوز السعر الأصلي.")
