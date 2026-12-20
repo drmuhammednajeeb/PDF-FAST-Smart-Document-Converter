@@ -1,5 +1,6 @@
 from __future__ import annotations
 import asyncio, json, math, os, shutil, subprocess, tempfile, uuid
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,7 +51,7 @@ def create_catalog_pdf(paths,items,destination):
    img=ImageOps.exif_transpose(raw).convert("RGB");iw,ih=img.size;mw,mh=pw-2*margin,ph-220
    scale=min(mw/iw,mh/ih);dw,dh=iw*scale,ih*scale;x,y=(pw-dw)/2,145+(mh-dh)/2
    pdf.drawImage(ImageReader(img),x,y,width=dw,height=dh,preserveAspectRatio=True,mask="auto")
-  original=float(item["original"]);discounted=float(item["discounted"]);amount=max(0,original-discounted);percent=(amount/original*100) if original else 0
+  original=Decimal(str(item["original"]));rate=Decimal(str(item["discountRate"]));discounted=(original*(Decimal("100")-rate)/Decimal("100")).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP);amount=original-discounted;percent=rate
   pdf.setStrokeColorRGB(.78,.82,.87);pdf.line(margin,124,pw-margin,124);pdf.setFont("DejaVu",12)
   pdf.drawRightString(pw-margin,101,arabic(f"السعر الأصلي: {original:,.2f} ر.س"))
   pdf.drawRightString(pw-margin,78,arabic(f"السعر بعد الخصم: {discounted:,.2f} ر.س"))
@@ -71,9 +72,9 @@ async def convert_images(files:list[UploadFile]=File(...),pricing:str=Form(...))
  if not isinstance(items,list) or len(items)!=len(files): raise HTTPException(400,"عدد بيانات الأسعار لا يطابق عدد الصور.")
  for item in items:
   if not isinstance(item,dict) or not isinstance(item.get("productName"),str) or not item["productName"].strip() or len(item["productName"].strip())>120: raise HTTPException(400,"أدخل اسم المنتج بحد أقصى 120 حرفاً.")
-  try: original,discounted=float(item["original"]),float(item["discounted"])
-  except (KeyError,TypeError,ValueError): raise HTTPException(400,"أدخل السعر الأصلي وسعر العرض لكل صورة.")
-  if not math.isfinite(original) or not math.isfinite(discounted) or original<0 or discounted<0 or discounted>original: raise HTTPException(400,"سعر العرض يجب ألا يتجاوز السعر الأصلي.")
+  try: original=float(item["original"]);rate=int(item["discountRate"])
+  except (KeyError,TypeError,ValueError): raise HTTPException(400,"أدخل السعر الرسمي واختر نسبة الخصم لكل صورة.")
+  if not math.isfinite(original) or original<0 or rate not in {48,43,38,30}: raise HTTPException(400,"السعر الرسمي غير صالح أو نسبة الخصم غير مدعومة.")
  work=Path(tempfile.mkdtemp(prefix="pdffast-bulk-"));paths=[];total=0
  try:
   for i,upload in enumerate(files):
