@@ -14,6 +14,7 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="bulk-images.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -28,6 +29,16 @@
       <h1>ملفاتك إلى PDF.<br><em>بأقل خطوات.</em></h1>
       <p>ارفع المستند أو الصورة، راجع النتيجة، ثم نزّل ملف PDF جاهزاً للمشاركة.</p>
       <div class="hero-points"><span>✓ بدون تسجيل</span><span>✓ معالجة مؤقتة ثم حذف الملفات</span><span>✓ يعمل على الكمبيوتر والجوال</span></div>
+    </section>
+
+
+    <section class="bulk-workspace" id="bulkImages">
+      <div class="section-heading"><div><span class="eyebrow">BULK IMAGE CATALOG</span><h2>تحويل الصور مع الأسعار والخصومات</h2></div><span class="step">حتى 100 صورة</span></div>
+      <p class="bulk-intro">ارفع صور المنتجات دفعة واحدة، رتّبها، ثم أدخل السعر الأصلي وسعر العرض لكل صورة. سيُنشأ ملف PDF مرتب مع بيانات السعر ونسبة الخصم.</p>
+      <label class="bulk-dropzone" id="bulkDropzone" for="bulkInput"><input id="bulkInput" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff" multiple><span class="upload-icon">↑</span><strong>اختر حتى 100 صورة أو اسحبها هنا</strong><span class="muted">JPG · PNG · WEBP · BMP · TIFF — الحد الإجمالي 50 MB</span></label>
+      <div class="bulk-toolbar" id="bulkToolbar" hidden><strong id="bulkCount">0 صورة</strong><button type="button" class="text-button" id="bulkClear">إزالة الكل</button></div><div class="bulk-list" id="bulkList"></div>
+      <div class="bulk-footer"><label>اسم ملف PDF<input id="bulkOutputName" type="text" value="PDF-FAST-Products" maxlength="80"></label><button class="primary" id="bulkConvert" type="button" disabled><span>إنشاء PDF وتنزيله</span><b>↙</b></button></div>
+      <div class="progress" id="bulkProgress" hidden><span></span></div><p class="hint" id="bulkStatus" role="status" aria-live="polite">أضف الصور للبدء. أدخل السعر الأصلي وسعر العرض لكل صورة.</p>
     </section>
 
     <section class="workspace" id="converter">
