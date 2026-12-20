@@ -110,7 +110,7 @@
   const API_BASE = "https://pdf-fast-converter-api.onrender.com";
   convertBtn.addEventListener("click", async () => {
     if (!selectedFile) return;
-    const baseName = ($("outputName").value.trim() || "PDF-FAST-document").replace(/\\.pdf$/i,"").replace(/[\\\\/:*?"<>|]/g,"-");
+    const baseName = ($("outputName").value.trim() || "PDF-FAST-document").replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g,"-");
     const form = new FormData();
     form.append("file", selectedFile, selectedFile.name);
     convertBtn.disabled = true;
