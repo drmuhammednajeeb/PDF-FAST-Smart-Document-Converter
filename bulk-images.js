@@ -1,5 +1,5 @@
 (() => {
- const $=id=>document.getElementById(id), input=$("bulkInput"),zone=$("bulkDropzone"),list=$("bulkList"),convert=$("bulkConvert"),status=$("bulkStatus"),progress=$("bulkProgress");
+ const $=id=>document.getElementById(id), input=$("bulkInput"),zone=$("bulkDropzone"),list=$("bulkList"),convert=$("bulkConvert"),status=$("bulkStatus"),progress=$("bulkProgress"),refresh=$("bulkRefresh");
  const API="https://pdf-fast-converter-api.onrender.com",MAX_FILES=100,MAX_BYTES=50*1024*1024;let images=[];
  const bytes=n=>n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB";
  const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -19,6 +19,7 @@
  valid.forEach(file=>images.push({file,url:URL.createObjectURL(file),productName:"",original:"",discounted:""}));render();}
  input.addEventListener("change",e=>{addFiles(e.target.files);input.value="";});["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add("drag");}));["dragleave","drop"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove("drag");}));zone.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
  $("bulkClear").addEventListener("click",()=>{images.forEach(x=>URL.revokeObjectURL(x.url));images=[];render();});
+ refresh.addEventListener("click",()=>{[...list.querySelectorAll(".bulk-item")].forEach((card,i)=>{const item=images[i];if(!item)return;const name=card.querySelector("[data-product-name]");const original=card.querySelector("[data-price=original]");const discounted=card.querySelector("[data-price=discounted]");if(name)item.productName=name.value;if(original)item.original=original.value;if(discounted)item.discounted=discounted.value;});render();status.textContent="تم تحديث البيانات مع الاحتفاظ بجميع الصور وأسماء المنتجات والأسعار والترتيب. يمكنك الآن حفظها كملف PDF.";});
  convert.addEventListener("click",async()=>{if(convert.disabled)return;const form=new FormData();images.forEach(x=>form.append("files",x.file,x.file.name));form.append("pricing",JSON.stringify(images.map(x=>({productName:x.productName.trim(),original:Number(x.original),discounted:Number(x.discounted)}))));
  const name=($("bulkOutputName").value.trim()||"PDF-FAST-Products").replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g,"-");convert.disabled=true;progress.hidden=false;status.textContent="جارٍ رفع الصور وتجهيز صفحات PDF...";
  try{const response=await fetch(API+"/api/convert-images",{method:"POST",body:form});if(!response.ok){let msg="تعذر إنشاء PDF.";try{const d=await response.json();msg=d.detail||msg;}catch(_){}throw new Error(msg);}
