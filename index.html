@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
   <script defer src="app.js"></script>
   <script defer src="bulk-images.js"></script>
@@ -37,7 +38,7 @@
       <p class="bulk-intro">ارفع صور المنتجات دفعة واحدة، واكتب اسم كل منتج بالعربية والإنجليزية والسعر الأساسي، ثم اختر نسبة الخصم 48% أو 43% أو 38% أو 30% أو 5%. سيعرض ملف PDF السعر الأساسي والسعر النهائي فقط، دون إظهار مبلغ الخصم أو نسبته.</p>
       <label class="bulk-dropzone" id="bulkDropzone" for="bulkInput"><input id="bulkInput" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff" multiple><span class="upload-icon">↑</span><strong>اختر حتى 100 صورة أو اسحبها هنا</strong><span class="muted">JPG · PNG · WEBP · BMP · TIFF — الحد الإجمالي 50 MB</span></label>
       <div class="bulk-toolbar" id="bulkToolbar" hidden><strong id="bulkCount">0 صورة</strong><div class="bulk-toolbar-actions"><button type="button" class="text-button" id="bulkRefresh">تحديث البيانات دون حذف</button><button type="button" class="text-button" id="bulkClear">إزالة الكل</button></div></div><div class="bulk-list" id="bulkList"></div>
-      <div class="bulk-footer"><label>اسم ملف PDF<input id="bulkOutputName" type="text" value="PDF-FAST-Products" maxlength="80"></label><button class="primary" id="bulkConvert" type="button" disabled><span>حفظ ملف PDF الحقيقي على الجهاز</span><b>↙</b></button></div>
+      <div class="bulk-footer"><label>اسم الملفات<input id="bulkOutputName" type="text" value="PDF-FAST-Products" maxlength="80"></label><div class="bulk-export-actions"><button class="primary" id="bulkConvert" type="button" disabled><span>حفظ PDF</span><b>↙</b></button><button class="export-button" id="bulkExportExcel" type="button" disabled>حفظ Excel <span>.xlsx</span></button><button class="export-button" id="bulkExportWord" type="button" disabled>حفظ Word <span>.docx</span></button></div></div>
       <div class="progress" id="bulkProgress" hidden><span></span></div><p class="hint" id="bulkStatus" role="status" aria-live="polite">أضف الصور للبدء. أدخل اسم المنتج بالعربية والإنجليزية والسعر الأساسي لكل صورة.</p>
     </section>
 
