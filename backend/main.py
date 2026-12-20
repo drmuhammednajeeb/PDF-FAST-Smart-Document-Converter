@@ -49,7 +49,8 @@ def create_catalog_pdf(paths,items,destination):
  for index,(path,item) in enumerate(zip(paths,items),1):
   pdf.setFillColorRGB(.97,.98,.99);pdf.roundRect(margin,ph-78,pw-2*margin,48,8,fill=1,stroke=0)
   pdf.setFillColorRGB(.12,.16,.22);pdf.setFont("DejaVu",9);pdf.drawRightString(pw-margin-12,ph-48,arabic(f"المنتج {index} من {len(items)}"))
-  pdf.setFont("DejaVu",13);pdf.drawRightString(pw-margin-12,ph-68,arabic(item["productName"].strip()))
+  pdf.setFont("DejaVu",11);pdf.drawRightString(pw-margin-12,ph-62,arabic(item["productNameAr"].strip()))
+  pdf.setFont("DejaVu",9);pdf.drawRightString(pw-margin-12,ph-77, item["productNameEn"].strip())
   # A restrained, consistent frame makes portrait and landscape photos visually balanced.
   pdf.setStrokeColorRGB(.86,.88,.91);pdf.setLineWidth(.8);pdf.roundRect(box_x,box_y,box_w,box_h,8,fill=0,stroke=1)
   with Image.open(path) as raw:
@@ -70,13 +71,13 @@ def create_catalog_pdf(paths,items,destination):
    dw,dh=iw*scale,ih*scale
    x=box_x+(box_w-dw)/2; y=box_y+(box_h-dh)/2
    pdf.drawImage(ImageReader(img),x,y,width=dw,height=dh,preserveAspectRatio=True,mask="auto")
-  original=Decimal(str(item["original"]));rate=Decimal(str(item["discountRate"]));discounted=(original*(Decimal("100")-rate)/Decimal("100")).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP);amount=original-discounted
+  original=Decimal(str(item["original"]));rate=Decimal(str(item["discountRate"]));discounted=(original*(Decimal("100")-rate)/Decimal("100")).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
+  money=lambda value: f"{value:,.0f}" if value==value.to_integral_value() else f"{value:,.2f}"
   pdf.setStrokeColorRGB(.78,.82,.87);pdf.line(margin,145,pw-margin,145)
-  pdf.setFillColorRGB(.30,.33,.38);pdf.setFont("DejaVu",10)
-  pdf.drawRightString(pw-margin,119,arabic(f"السعر الرسمي: {original:,.2f} ر.س"))
-  pdf.drawRightString(pw-margin,96,arabic(f"نسبة الخصم: {rate:.0f}%  |  قيمة الخصم: {amount:,.2f} ر.س"))
+  pdf.setFillColorRGB(.30,.33,.38);pdf.setFont("DejaVu",11)
+  pdf.drawRightString(pw-margin,112,arabic(f"السعر الأساسي: {money(original)} ريال"))
   pdf.setFillColorRGB(.08,.38,.30);pdf.setFont("DejaVu",13)
-  pdf.drawRightString(pw-margin,65,arabic(f"السعر بعد الخصم: {discounted:,.2f} ر.س"))
+  pdf.drawRightString(pw-margin,72,arabic(f"بعد الخصم: {money(discounted)} ريال"))
   pdf.setFillColorRGB(.42,.45,.49);pdf.setFont("DejaVu",8);pdf.drawCentredString(pw/2,28,f"PDF FAST | {index}/{len(items)}");pdf.showPage()
  pdf.save()
 def office_to_pdf(source:Path,out_dir:Path):
@@ -92,10 +93,10 @@ async def convert_images(files:list[UploadFile]=File(...),pricing:str=Form(...))
  except Exception as exc: raise HTTPException(400,"بيانات الأسعار غير صالحة.") from exc
  if not isinstance(items,list) or len(items)!=len(files): raise HTTPException(400,"عدد بيانات الأسعار لا يطابق عدد الصور.")
  for item in items:
-  if not isinstance(item,dict) or not isinstance(item.get("productName"),str) or not item["productName"].strip() or len(item["productName"].strip())>120: raise HTTPException(400,"أدخل اسم المنتج بحد أقصى 120 حرفاً.")
+  if not isinstance(item,dict) or any(not isinstance(item.get(key),str) or not item[key].strip() or len(item[key].strip())>120 for key in ("productNameAr","productNameEn")): raise HTTPException(400,"أدخل اسم المنتج بالعربية والإنجليزية بحد أقصى 120 حرفاً لكل اسم.")
   try: original=float(item["original"]);rate=int(item["discountRate"])
   except (KeyError,TypeError,ValueError): raise HTTPException(400,"أدخل السعر الرسمي واختر نسبة الخصم لكل صورة.")
-  if not math.isfinite(original) or original<0 or rate not in {48,43,38,30}: raise HTTPException(400,"السعر الرسمي غير صالح أو نسبة الخصم غير مدعومة.")
+  if not math.isfinite(original) or original<0 or rate not in {48,43,38,30,5}: raise HTTPException(400,"السعر الأساسي غير صالح أو نسبة الخصم غير مدعومة.")
  work=Path(tempfile.mkdtemp(prefix="pdffast-bulk-"));paths=[];total=0
  try:
   for i,upload in enumerate(files):
