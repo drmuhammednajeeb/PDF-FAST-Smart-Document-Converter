@@ -1,0 +1,136 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const input = $("fileInput"), zone = $("dropzone"), panel = $("filePanel");
+  const convertBtn = $("convertBtn"), preview = $("preview"), previewWrap = $("previewWrap");
+  const status = $("statusText"), progress = $("progress");
+  let selectedFile = null, preparedHtml = "", objectUrl = "";
+
+  $("year").textContent = new Date().getFullYear();
+  const allowed = new Set(["docx","xlsx","xls","csv","txt","md","html","htm","png","jpg","jpeg","webp","svg"]);
+  const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
+  const formatBytes = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1)+" KB" : (n/1048576).toFixed(2)+" MB";
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const setStatus = (message) => { status.textContent = message; };
+  const safeHtml = (raw) => {
+    const doc = new DOMParser().parseFromString(raw, "text/html");
+    doc.querySelectorAll("script,iframe,object,embed,form,link,meta,base").forEach(el => el.remove());
+    doc.body.querySelectorAll("*").forEach(el => {
+      [...el.attributes].forEach(a => {
+        if (/^on/i.test(a.name) || ((a.name === "href" || a.name === "src") && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
+      });
+    });
+    return doc.body.innerHTML;
+  };
+  const markdownToHtml = (text) => {
+    const lines = text.split(/\r?\n/); let out = "", inList = false;
+    for (const line of lines) {
+      const t = line.trim();
+      if (/^[-*]\s+/.test(t)) {
+        if (!inList) { out += "<ul>"; inList = true; }
+        out += "<li>"+escapeHtml(t.replace(/^[-*]\s+/,""))+"</li>"; continue;
+      }
+      if (inList) { out += "</ul>"; inList = false; }
+      if (!t) { out += "<div style='height:8px'></div>"; continue; }
+      const m = t.match(/^(#{1,3})\s+(.*)$/);
+      if (m) { const n=m[1].length; out += "<h"+n+">"+escapeHtml(m[2])+"</h"+n+">"; }
+      else out += "<p>"+escapeHtml(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")+"</p>";
+    }
+    if (inList) out += "</ul>";
+    return out;
+  };
+  const wrapContent = (body) => "<div class='pdf-document' style='font-family:Arial,sans-serif;color:#172033;line-height:1.55;font-size:12px;direction:auto;overflow-wrap:anywhere'>"+body+"</div>";
+  const show = (html) => {
+    preparedHtml = wrapContent(html);
+    preview.innerHTML = preparedHtml;
+    previewWrap.hidden = false;
+    convertBtn.disabled = false;
+  };
+  const reset = () => {
+    selectedFile = null; preparedHtml = ""; input.value = "";
+    panel.hidden = true; zone.hidden = false; previewWrap.hidden = true;
+    convertBtn.disabled = true; progress.hidden = true;
+    if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ""; }
+    setStatus("اختر ملفاً للبدء.");
+  };
+  const loadFile = async (file) => {
+    if (!file) return;
+    const ext = extOf(file.name);
+    if (!allowed.has(ext)) { setStatus("هذه الصيغة غير مدعومة حالياً."); return; }
+    if (file.size > 20 * 1024 * 1024) { setStatus("حجم الملف يتجاوز الحد الحالي (20 MB)."); return; }
+    reset(); selectedFile = file;
+    zone.hidden = true; panel.hidden = false;
+    $("fileName").textContent = file.name;
+    $("fileDetails").textContent = formatBytes(file.size) + " · جارٍ تجهيز المعاينة";
+    $("fileSymbol").textContent = ext.toUpperCase().slice(0,4);
+    setStatus("جارٍ قراءة الملف...");
+    try {
+      let html = "";
+      if (ext === "docx") {
+        if (!window.mammoth) throw new Error("مكتبة DOCX لم تُحمّل. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.");
+        const buffer = await file.arrayBuffer();
+        const result = await mammoth.convertToHtml({arrayBuffer:buffer});
+        html = result.value || "<p>المستند لا يحتوي على نص قابل للعرض.</p>";
+      } else if (["xlsx","xls","csv"].includes(ext)) {
+        if (!window.XLSX) throw new Error("مكتبة الجداول لم تُحمّل. تحقق من اتصال الإنترنت.");
+        const buffer = await file.arrayBuffer();
+        const workbook = ext === "csv" ? XLSX.read(await file.text(), {type:"string"}) : XLSX.read(buffer, {type:"array"});
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        html = "<h2>"+escapeHtml(workbook.SheetNames[0] || "Sheet 1")+"</h2>"+XLSX.utils.sheet_to_html(sheet);
+        if (workbook.SheetNames.length > 1) html += "<p style='color:#64748b'>تم تجهيز الورقة الأولى فقط من أصل "+workbook.SheetNames.length+" أوراق.</p>";
+      } else if (ext === "txt") {
+        html = "<pre style='white-space:pre-wrap;font-family:Arial,sans-serif'>"+escapeHtml(await file.text())+"</pre>";
+      } else if (ext === "md") {
+        html = markdownToHtml(await file.text());
+      } else if (["html","htm"].includes(ext)) {
+        html = safeHtml(await file.text());
+      } else {
+        const data = await new Promise((resolve,reject) => {
+          const reader = new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(file);
+        });
+        html = "<div style='text-align:center'><img src='"+data+"' style='max-width:100%;max-height:1000px;object-fit:contain' alt='صورة مرفقة'></div>";
+      }
+      show(html);
+      $("fileDetails").textContent = formatBytes(file.size) + " · جاهز";
+      $("outputName").value = file.name.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]/g,"-").slice(0,70) || "PDF-FAST-document";
+      setStatus("تم تجهيز الملف. راجع المعاينة ثم اضغط تحويل وتنزيل PDF.");
+    } catch (err) {
+      selectedFile = null; convertBtn.disabled = true;
+      setStatus(err.message || "تعذر قراءة الملف. جرّب صيغة أخرى.");
+    }
+  };
+
+  input.addEventListener("change", e => loadFile(e.target.files[0]));
+  $("removeFile").addEventListener("click", reset);
+  ["dragenter","dragover"].forEach(name => zone.addEventListener(name, e => { e.preventDefault(); zone.classList.add("drag"); }));
+  ["dragleave","drop"].forEach(name => zone.addEventListener(name, e => { e.preventDefault(); zone.classList.remove("drag"); }));
+  zone.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+
+  convertBtn.addEventListener("click", async () => {
+    if (!selectedFile || !preparedHtml) return;
+    if (typeof window.html2pdf !== "function") { setStatus("مكتبة إنشاء PDF غير متاحة. تحقق من الإنترنت ثم أعد تحميل الصفحة."); return; }
+    const name = ($("outputName").value.trim() || "PDF-FAST-document").replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g,"-");
+    const isLandscape = $("orientation").value === "landscape";
+    const options = {
+      margin: [10,10,12,10],
+      filename: name + ".pdf",
+      image: {type:"jpeg",quality:0.96},
+      html2canvas: {scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},
+      jsPDF: {unit:"mm",format:$("pageSize").value,orientation:isLandscape ? "landscape" : "portrait"},
+      pagebreak: {mode:["css","legacy"]}
+    };
+    convertBtn.disabled = true; progress.hidden = false; setStatus("جارٍ إنشاء ملف PDF...");
+    try {
+      const node = document.createElement("div");
+      node.innerHTML = preparedHtml;
+      node.style.cssText = "position:fixed;left:-100000px;top:0;width:"+(isLandscape ? "277mm" : "190mm")+";padding:0;background:#fff";
+      document.body.appendChild(node);
+      await window.html2pdf().set(options).from(node).save();
+      node.remove();
+      setStatus("اكتمل التحويل. تم تنزيل ملف PDF.");
+    } catch (err) {
+      setStatus("تعذر إنشاء PDF: "+(err.message || "خطأ غير معروف"));
+    } finally {
+      progress.hidden = true; convertBtn.disabled = !preparedHtml;
+    }
+  });
+})();
