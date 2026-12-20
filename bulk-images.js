@@ -43,55 +43,55 @@
   finally{busy=false;progress.hidden=true;refresh.disabled=false;$("bulkClear").disabled=false;input.disabled=false;list.style.pointerEvents="";list.style.opacity="";validate(false);}
  });
 
- function exportName(ext){return (($(\"bulkOutputName\").value.trim()||\"PDF-FAST-Products\").replace(/\.(pdf|xlsx|docx)$/i,\"\").replace(/[\\/:*?\"<>|]/g,\"-\").trim()||\"PDF-FAST-Products\")+ext;}
+ function exportName(ext){return (($("bulkOutputName").value.trim()||"PDF-FAST-Products").replace(/\.(pdf|xlsx|docx)$/i,"").replace(/[\\/:*?"<>|]/g,"-").trim()||"PDF-FAST-Products")+ext;}
  function currentItems(){return images.map(x=>({file:x.file,productNameAr:x.productNameAr.trim(),productNameEn:x.productNameEn.trim(),original:Number(x.original),discountRate:Number(x.discountRate),final:Number(discounted(x))}));}
- function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement(\"a\");a.href=url;a.download=name;a.style.display=\"none\";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
- excel.addEventListener(\"click\",()=>{
+ function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+ excel.addEventListener("click",()=>{
   if(!validate()||!window.XLSX)return;
   try{
-   const rows=[[\"اسم المنتج بالعربي\",\"Product name (English)\",\"السعر الأساسي (ريال)\",\"السعر بعد الخصم (ريال)\",\"نسبة الخصم (حساب داخلي)\"]];
+   const rows=[["اسم المنتج بالعربي","Product name (English)","السعر الأساسي (ريال)","السعر بعد الخصم (ريال)","نسبة الخصم (حساب داخلي)"]];
    const items=currentItems();
-   items.forEach((x,i)=>{const n=i+2;rows.push([x.productNameAr,x.productNameEn,x.original,{f:\"ROUND(C\"+n+\"*(1-E\"+n+\"/100),2)\",t:\"n\",z:\"#,##0.00\"},x.discountRate]);});
+   items.forEach((x,i)=>{const n=i+2;rows.push([x.productNameAr,x.productNameEn,x.original,{f:"ROUND(C"+n+"*(1-E"+n+"/100),2)",t:"n",z:"#,##0.00"},x.discountRate]);});
    const ws=XLSX.utils.aoa_to_sheet(rows);
-   ws[\"!cols\"]=[{wch:28},{wch:32},{wch:22},{wch:25},{hidden:true,wch:18}];
-   ws[\"!autofilter\"]={ref:\"A1:D\"+(items.length+1)};
-   ws[\"!freeze\"]={xSplit:0,ySplit:1};
-   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,\"قائمة المنتجات\");
-   XLSX.writeFile(wb,exportName(\".xlsx\"));
-   status.textContent=\"تم تجهيز ملف Excel قابل للتعديل، مع معادلة لحساب السعر النهائي تلقائياً. عمود نسبة الحساب مخفي.\";
-  }catch(err){status.textContent=\"تعذر إنشاء Excel: \"+(err.message||\"خطأ غير معروف\");}
+   ws["!cols"]=[{wch:28},{wch:32},{wch:22},{wch:25},{hidden:true,wch:18}];
+   ws["!autofilter"]={ref:"A1:D"+(items.length+1)};
+   ws["!freeze"]={xSplit:0,ySplit:1};
+   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"قائمة المنتجات");
+   XLSX.writeFile(wb,exportName(".xlsx"));
+   status.textContent="تم تجهيز ملف Excel قابل للتعديل، مع معادلة لحساب السعر النهائي تلقائياً. عمود نسبة الحساب مخفي.";
+  }catch(err){status.textContent="تعذر إنشاء Excel: "+(err.message||"خطأ غير معروف");}
  });
  async function imagePng(file){
   const bitmap=await createImageBitmap(file);
-  const scale=Math.min(1,1200/bitmap.width,900/bitmap.height),canvas=document.createElement(\"canvas\");
+  const scale=Math.min(1,1200/bitmap.width,900/bitmap.height),canvas=document.createElement("canvas");
   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  const ctx=canvas.getContext(\"2d\");ctx.fillStyle=\"#ffffff\";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
-  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error(\"تعذر تجهيز صورة المنتج\")),\"image/png\"));
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("تعذر تجهيز صورة المنتج")),"image/png"));
   return {data:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
  }
- word.addEventListener(\"click\",async()=>{
+ word.addEventListener("click",async()=>{
   if(!validate()||!window.docx)return;
-  busy=true;validate(false);refresh.disabled=true;$(\"bulkClear\").disabled=true;input.disabled=true;progress.hidden=false;status.textContent=\"جارٍ تجهيز مستند Word والصور...\";
+  busy=true;validate(false);refresh.disabled=true;$("bulkClear").disabled=true;input.disabled=true;progress.hidden=false;status.textContent="جارٍ تجهيز مستند Word والصور...";
   try{
    const D=window.docx,items=currentItems(),children=[];
-   children.push(new D.Paragraph({text:\"كتالوج المنتجات والأسعار\",heading:D.HeadingLevel.TITLE,bidi:true,alignment:D.AlignmentType.CENTER,spacing:{after:300}}));
-   children.push(new D.Paragraph({text:\"PDF FAST | Editable Product Catalog\",alignment:D.AlignmentType.CENTER,spacing:{after:400}}));
+   children.push(new D.Paragraph({text:"كتالوج المنتجات والأسعار",heading:D.HeadingLevel.TITLE,bidi:true,alignment:D.AlignmentType.CENTER,spacing:{after:300}}));
+   children.push(new D.Paragraph({text:"PDF FAST | Editable Product Catalog",alignment:D.AlignmentType.CENTER,spacing:{after:400}}));
    for(let i=0;i<items.length;i++){
     const x=items[i];
     children.push(new D.Paragraph({text:x.productNameAr,bidi:true,heading:D.HeadingLevel.HEADING_1,alignment:D.AlignmentType.RIGHT,spacing:{before:260,after:80}}));
     children.push(new D.Paragraph({text:x.productNameEn,alignment:D.AlignmentType.LEFT,spacing:{after:120}}));
     try{
      const pic=await imagePng(x.file),factor=Math.min(1,420/pic.width,300/pic.height);
-     children.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.ImageRun({data:pic.data,transformation:{width:Math.round(pic.width*factor),height:Math.round(pic.height*factor)},type:\"png\"})],spacing:{after:160}}));
-    }catch(_){children.push(new D.Paragraph({text:\"[صورة المنتج غير متاحة للتضمين]\",alignment:D.AlignmentType.CENTER}));}
-    children.push(new D.Paragraph({text:\"السعر الأساسي: \"+x.original.toLocaleString(\"en-US\",{maximumFractionDigits:2})+\" ريال\",bidi:true,alignment:D.AlignmentType.RIGHT,spacing:{after:80}}));
-    children.push(new D.Paragraph({text:\"بعد الخصم: \"+x.final.toLocaleString(\"en-US\",{maximumFractionDigits:2})+\" ريال\",bidi:true,alignment:D.AlignmentType.RIGHT,spacing:{after:260}}));
+     children.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.ImageRun({data:pic.data,transformation:{width:Math.round(pic.width*factor),height:Math.round(pic.height*factor)},type:"png"})],spacing:{after:160}}));
+    }catch(_){children.push(new D.Paragraph({text:"[صورة المنتج غير متاحة للتضمين]",alignment:D.AlignmentType.CENTER}));}
+    children.push(new D.Paragraph({text:"السعر الأساسي: "+x.original.toLocaleString("en-US",{maximumFractionDigits:2})+" ريال",bidi:true,alignment:D.AlignmentType.RIGHT,spacing:{after:80}}));
+    children.push(new D.Paragraph({text:"بعد الخصم: "+x.final.toLocaleString("en-US",{maximumFractionDigits:2})+" ريال",bidi:true,alignment:D.AlignmentType.RIGHT,spacing:{after:260}}));
    }
    const doc=new D.Document({sections:[{properties:{page:{size:{orientation:D.PageOrientation.PORTRAIT}}},children:children}]});
-   const blob=await D.Packer.toBlob(doc);downloadBlob(blob,exportName(\".docx\"));
-   status.textContent=\"تم إنشاء مستند Word قابل للتعديل مع صور المنتجات وأسمائها وأسعارها.\";
-  }catch(err){status.textContent=\"تعذر إنشاء Word: \"+(err.message||\"خطأ غير معروف\");}
-  finally{busy=false;progress.hidden=true;refresh.disabled=false;$(\"bulkClear\").disabled=false;input.disabled=false;validate(false);}
+   const blob=await D.Packer.toBlob(doc);downloadBlob(blob,exportName(".docx"));
+   status.textContent="تم إنشاء مستند Word قابل للتعديل مع صور المنتجات وأسمائها وأسعارها.";
+  }catch(err){status.textContent="تعذر إنشاء Word: "+(err.message||"خطأ غير معروف");}
+  finally{busy=false;progress.hidden=true;refresh.disabled=false;$("bulkClear").disabled=false;input.disabled=false;validate(false);}
  });
  render();
 })();
