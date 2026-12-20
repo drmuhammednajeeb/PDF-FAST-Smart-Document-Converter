@@ -55,7 +55,7 @@ def create_catalog_pdf(paths,items,destination):
   with Image.open(path) as raw:
    img=ImageOps.exif_transpose(raw).convert("RGB")
    iw,ih=img.size
-   scale=min(box_w-28 and (box_w-28)/iw,(box_h-28)/ih,1.0)
+   scale=min((box_w-28)/iw,(box_h-28)/ih,1.0)
    dw,dh=iw*scale,ih*scale
    x=box_x+(box_w-dw)/2; y=box_y+(box_h-dh)/2
    pdf.drawImage(ImageReader(img),x,y,width=dw,height=dh,preserveAspectRatio=True,mask="auto")
