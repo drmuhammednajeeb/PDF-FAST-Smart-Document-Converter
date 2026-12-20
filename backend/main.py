@@ -44,8 +44,8 @@ def create_catalog_pdf(paths,items,destination):
  if not Path(font_path).exists(): raise RuntimeError("Arabic font unavailable.")
  if "DejaVu" not in pdfmetrics.getRegisteredFontNames(): pdfmetrics.registerFont(TTFont("DejaVu",font_path))
  pw,ph=A4; margin=38; pdf=canvas.Canvas(str(destination),pagesize=A4,pageCompression=1)
- # Fixed image viewport on every page. Fit proportionally; never stretch or enlarge tiny images.
- box_w,box_h=360,455; box_x=(pw-box_w)/2; box_y=170
+ # Compact image viewport: substantially smaller on the page while retaining a crisp FHD-class source.
+ box_w,box_h=240,300; box_x=(pw-box_w)/2; box_y=225
  for index,(path,item) in enumerate(zip(paths,items),1):
   pdf.setFillColorRGB(.97,.98,.99);pdf.roundRect(margin,ph-78,pw-2*margin,48,8,fill=1,stroke=0)
   pdf.setFillColorRGB(.12,.16,.22);pdf.setFont("DejaVu",9);pdf.drawRightString(pw-margin-12,ph-48,arabic(f"المنتج {index} من {len(items)}"))
@@ -54,8 +54,10 @@ def create_catalog_pdf(paths,items,destination):
   pdf.setStrokeColorRGB(.86,.88,.91);pdf.setLineWidth(.8);pdf.roundRect(box_x,box_y,box_w,box_h,8,fill=0,stroke=1)
   with Image.open(path) as raw:
    img=ImageOps.exif_transpose(raw).convert("RGB")
+   # Cap embedded raster dimensions at 1920 px on the long edge; never upscale.
+   img.thumbnail((1920,1920),Image.Resampling.LANCZOS)
    iw,ih=img.size
-   scale=min((box_w-28)/iw,(box_h-28)/ih,1.0)
+   scale=min((box_w-24)/iw,(box_h-24)/ih,1.0)
    dw,dh=iw*scale,ih*scale
    x=box_x+(box_w-dw)/2; y=box_y+(box_h-dh)/2
    pdf.drawImage(ImageReader(img),x,y,width=dw,height=dh,preserveAspectRatio=True,mask="auto")
