@@ -6,7 +6,7 @@
   let selectedFile = null, preparedHtml = "", objectUrl = "";
 
   $("year").textContent = new Date().getFullYear();
-  const allowed = new Set(["docx","xlsx","xls","csv","txt","md","html","htm","png","jpg","jpeg","webp","svg"]);
+  const allowed = new Set(["pdf","doc","docx","docm","odt","rtf","txt","md","html","htm","xls","xlsx","xlsm","ods","csv","ppt","pptx","pptm","odp","svg","odg","fodt","fods","fodp","png","jpg","jpeg","webp","tif","tiff","bmp"]);
   const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
   const formatBytes = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1)+" KB" : (n/1048576).toFixed(2)+" MB";
   const escapeHtml = (s) => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -56,7 +56,7 @@
     if (!file) return;
     const ext = extOf(file.name);
     if (!allowed.has(ext)) { setStatus("هذه الصيغة غير مدعومة حالياً."); return; }
-    if (file.size > 20 * 1024 * 1024) { setStatus("حجم الملف يتجاوز الحد الحالي (20 MB)."); return; }
+    if (file.size > 50 * 1024 * 1024) { setStatus("حجم الملف يتجاوز الحد الحالي (50 MB)."); return; }
     reset(); selectedFile = file;
     zone.hidden = true; panel.hidden = false;
     $("fileName").textContent = file.name;
@@ -83,11 +83,13 @@
         html = markdownToHtml(await file.text());
       } else if (["html","htm"].includes(ext)) {
         html = safeHtml(await file.text());
-      } else {
+      } else if (["png","jpg","jpeg","webp","svg"].includes(ext)) {
         const data = await new Promise((resolve,reject) => {
           const reader = new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(file);
         });
         html = "<div style='text-align:center'><img src='"+data+"' style='max-width:100%;max-height:1000px;object-fit:contain' alt='صورة مرفقة'></div>";
+      } else {
+        html = "<div style='padding:28px;text-align:center'><h2>الملف جاهز للتحويل</h2><p>المعاينة المباشرة غير متاحة لهذه الصيغة. سيعالج محرك PDF FAST الملف عند بدء التحويل.</p></div>";
       }
       show(html);
       $("fileDetails").textContent = formatBytes(file.size) + " · جاهز";
@@ -105,32 +107,38 @@
   ["dragleave","drop"].forEach(name => zone.addEventListener(name, e => { e.preventDefault(); zone.classList.remove("drag"); }));
   zone.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
 
+  const API_BASE = "https://pdf-fast-converter-api.onrender.com";
   convertBtn.addEventListener("click", async () => {
-    if (!selectedFile || !preparedHtml) return;
-    if (typeof window.html2pdf !== "function") { setStatus("مكتبة إنشاء PDF غير متاحة. تحقق من الإنترنت ثم أعد تحميل الصفحة."); return; }
-    const name = ($("outputName").value.trim() || "PDF-FAST-document").replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g,"-");
-    const isLandscape = $("orientation").value === "landscape";
-    const options = {
-      margin: [10,10,12,10],
-      filename: name + ".pdf",
-      image: {type:"jpeg",quality:0.96},
-      html2canvas: {scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},
-      jsPDF: {unit:"mm",format:$("pageSize").value,orientation:isLandscape ? "landscape" : "portrait"},
-      pagebreak: {mode:["css","legacy"]}
-    };
-    convertBtn.disabled = true; progress.hidden = false; setStatus("جارٍ إنشاء ملف PDF...");
+    if (!selectedFile) return;
+    const baseName = ($("outputName").value.trim() || "PDF-FAST-document").replace(/\\.pdf$/i,"").replace(/[\\\\/:*?"<>|]/g,"-");
+    const form = new FormData();
+    form.append("file", selectedFile, selectedFile.name);
+    convertBtn.disabled = true;
+    progress.hidden = false;
+    setStatus("جارٍ إرسال الملف إلى محرك التحويل الآمن... قد يستغرق بدء الخدمة لحظات.");
     try {
-      const node = document.createElement("div");
-      node.innerHTML = preparedHtml;
-      node.style.cssText = "position:fixed;left:-100000px;top:0;width:"+(isLandscape ? "277mm" : "190mm")+";padding:0;background:#fff";
-      document.body.appendChild(node);
-      await window.html2pdf().set(options).from(node).save();
-      node.remove();
-      setStatus("اكتمل التحويل. تم تنزيل ملف PDF.");
+      const response = await fetch(API_BASE + "/api/convert", {method:"POST", body:form});
+      if (!response.ok) {
+        let message = "تعذر تحويل الملف.";
+        try { const data = await response.json(); message = data.detail || message; } catch (_) {}
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      if (blob.type !== "application/pdf") throw new Error("استجابة التحويل ليست ملف PDF صالحاً.");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = baseName + ".pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setStatus("اكتمل التحويل وتم تنزيل ملف PDF.");
     } catch (err) {
-      setStatus("تعذر إنشاء PDF: "+(err.message || "خطأ غير معروف"));
+      setStatus((err.message || "تعذر الاتصال بمحرك التحويل.") + " إذا كانت الخدمة تستيقظ من وضع الخمول، انتظر قليلاً ثم أعد المحاولة.");
     } finally {
-      progress.hidden = true; convertBtn.disabled = !preparedHtml;
+      progress.hidden = true;
+      convertBtn.disabled = !selectedFile;
     }
   });
 })();
